@@ -1,0 +1,23 @@
+data:
+  height: 64
+  width: 64
+  seed: 42
+  max_speed: 8.0
+  noise_std: 0.0
+  samples:
+    train: 10000
+    validation: 1000
+    test: 2000
+  occlusion_ratios:
+    train: [0.0, 0.6]
+    validation: [0.0, 0.6]
+    test: [0.0, 0.6]
+  motion_types: [translation, expansion, contraction, rotation, spiral, shear, mixed, piecewise]
+  mask_types: [random, block, irregular, multiple_block]
+  mask_variant: 0
+  pre_generate: false
+loss:
+  kind: epe
+  lambda_visible: 1.0
+  lambda_occluded: 2.0
+  epsilon: 0.001

@@ -18,6 +18,7 @@ def generate_flow(motion_type, height=64, width=64, max_speed=8.0,
     if not np.isfinite(noise_std) or noise_std < 0:
         raise ValueError("noise_std must be finite and nonnegative")
     rng = np.random.default_rng(seed)
+    # 使用归一化图像坐标生成方向场，输出速度仍以像素/帧表示。
     y, x = np.mgrid[:height, :width].astype(np.float64)
     x /= width - 1
     y /= height - 1
@@ -68,7 +69,7 @@ def generate_flow(motion_type, height=64, width=64, max_speed=8.0,
             part, meta = component(str(rng.choice(basic)))
             field += weight * part
             components.append({**meta, "weight": float(weight)})
-        # Spatial modulation introduces a non-affine velocity profile.
+        # 空间调制引入非仿射速度分布，避免全局仿射拟合解决混合运动。
         phase = float(rng.uniform(-np.pi, np.pi))
         amplitude = float(rng.uniform(0.15, 0.45))
         field *= (1 + amplitude * np.sin(2 * np.pi * x + phase))[..., None]
@@ -84,6 +85,7 @@ def generate_flow(motion_type, height=64, width=64, max_speed=8.0,
             region = nx**2 + ny**2 <= 1 if shape == "ellipse" else (
                 (np.abs(nx) <= 1) & (np.abs(ny) <= 1))
             local, meta = component(str(rng.choice(basic)))
+            # 分段覆盖产生运动不连续边界，模拟局部区域独立运动。
             field[region] = local[region]
             regions.append({"center": [float(cx), float(cy)],
                             "radii": [float(rx), float(ry)], "shape": shape,

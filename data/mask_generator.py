@@ -35,7 +35,7 @@ def generate_mask(mask_type, occlusion_ratio, height=64, width=64, seed=None):
             scores.append(-np.maximum(np.abs(x - cx) / rx, np.abs(y - cy) / ry))
         score = np.maximum.reduce(scores)
 
-    # Select a precise pixel count, preserving the spatial score structure.
+    # 按空间分数选择指定数量的像素，保持遮挡形态并精确控制实际缺失比例。
     indices = np.argpartition(score.ravel(), -count)[-count:]
     mask.ravel()[indices] = 0.0
     return mask, count / mask.size
