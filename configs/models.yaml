@@ -1,0 +1,6 @@
+models:
+  cnn:
+    channels: [32, 64, 96, 128]
+  convgru:
+    channels: [32, 64, 96]
+    iterations: 4
