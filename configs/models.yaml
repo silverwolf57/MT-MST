@@ -4,3 +4,7 @@ models:
   convgru:
     channels: [32, 64, 96]
     iterations: 4
+  ff_mtmst:
+    mt_channels: 32
+    mst_channels: [64, 96, 128]
+    fusion_channels: 32

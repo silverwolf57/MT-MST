@@ -6,10 +6,11 @@ import yaml
 
 from models.cnn import CNNBaseline
 from models.convgru import ConvGRUBaseline
+from models.ff_mtmst import FFMTMST
 
 
 def build_model(name, **kwargs):
-    models = {"cnn": CNNBaseline, "convgru": ConvGRUBaseline}
+    models = {"cnn": CNNBaseline, "convgru": ConvGRUBaseline, "ff_mtmst": FFMTMST}
     if name not in models:
         raise ValueError(f"Unknown model: {name}")
     return models[name](**kwargs)
