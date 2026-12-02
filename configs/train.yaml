@@ -1,0 +1,23 @@
+model: pr_mtmst
+data_config: data.yaml
+model_config: models.yaml
+training:
+  seed: 42
+  device: auto
+  epochs: 40
+  batch_size: 32
+  num_workers: 0
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  amp: true
+  deterministic: false
+  gradient_clip: 1.0
+  tensorboard: true
+  scheduler:
+    kind: plateau
+    factor: 0.5
+    patience: 3
+    min_lr: 0.000001
+  early_stopping:
+    patience: 8
+    min_delta: 0.0
