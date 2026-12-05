@@ -1,0 +1,29 @@
+models:
+  cnn:
+    channels:
+    - 88
+    - 56
+    - 40
+    - 88
+  convgru:
+    channels:
+    - 80
+    - 40
+    - 72
+    iterations: 4
+  ff_mtmst:
+    mt_channels: 32
+    mst_channels:
+    - 64
+    - 96
+    - 128
+    fusion_channels: 32
+  pr_mtmst:
+    mt_channels: 32
+    mst_channels:
+    - 64
+    - 96
+    - 128
+    fusion_channels: 32
+    iterations: 4
+    feedback_scale: 0.25
