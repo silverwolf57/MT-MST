@@ -20,7 +20,8 @@ class FlowDataset(Dataset):
     def __init__(self, split="train", num_samples=10000, height=64, width=64,
                  seed=42, max_speed=8.0, noise_std=0.0,
                  occlusion_ratio=(0.0, 0.6), motion_types=MOTION_TYPES,
-                 mask_types=MASK_TYPES, mask_variant=0, pre_generate=False):
+                 mask_types=MASK_TYPES, mask_variant=0, pre_generate=False,
+                 min_speed=0.0, center_range=(0.2, 0.8), region_count_range=(2, 4)):
         if split not in SPLITS:
             raise ValueError(f"Unknown split: {split}")
         if num_samples < 1 or min(height, width) < 2:
@@ -34,6 +35,10 @@ class FlowDataset(Dataset):
         self.seed = seed
         self.max_speed = max_speed
         self.noise_std = noise_std
+        # OOD 仅改变指定生成参数；默认设置保持此前数据流一致。
+        self.min_speed = min_speed
+        self.center_range = tuple(center_range)
+        self.region_count_range = tuple(region_count_range)
         self.motion_types = tuple(motion_types)
         self.mask_types = tuple(mask_types)
         if not self.motion_types or not set(self.motion_types) <= set(MOTION_TYPES):
@@ -69,7 +74,8 @@ class FlowDataset(Dataset):
         mask_seed = int(mask_geometry.generate_state(1, dtype=np.uint64)[0])
 
         full, parameters = generate_flow(motion_type, self.height, self.width,
-                                         self.max_speed, self.noise_std, flow_seed)
+                                         self.max_speed, self.noise_std, flow_seed,
+                                         self.min_speed, self.center_range, self.region_count_range)
         visibility, actual_ratio = generate_mask(
             occlusion_type, ratio, self.height, self.width, mask_seed)
 

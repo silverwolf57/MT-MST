@@ -8,6 +8,7 @@ from torch import nn
 
 from models.common import conv_norm_relu, validate_channels
 from models.ff_mtmst import FFMTMST
+from models.convgru import ConvGRUCell
 
 
 @dataclass(frozen=True)
@@ -63,15 +64,32 @@ class FeedbackUpdate(nn.Module):
         return self.scale * self.residual(self.features(inputs)).tanh()
 
 
+class LocalMST(nn.Sequential):
+    """Pointwise control replacing global integration while preserving the 8x8 grid."""
+
+    def __init__(self, mt_channels, mst_channels):
+        layers = []
+        for input_width, output_width in zip((mt_channels, *mst_channels[:-1]), mst_channels):
+            # 逐点投影与步长采样保留接口，避免跨空间位置的 MST 整合和归一化。
+            layers.extend((nn.Conv2d(input_width, output_width, 1, stride=2), nn.ReLU(inplace=True)))
+        super().__init__(*layers)
+
+
 class PRMTMST(FFMTMST):
     """Model D: shared MT–MST hierarchy with explicit recurrent prediction error."""
 
     def __init__(self, mt_channels=32, mst_channels=(64, 96, 128), fusion_channels=32,
-                 iterations=4, feedback_scale=0.25):
+                 iterations=4, feedback_scale=0.25, ablation="full"):
         super().__init__(mt_channels, mst_channels, fusion_channels)
         validate_iterations(iterations)
         self.iterations = iterations
-        self.feedback = FeedbackUpdate(mt_channels, feedback_scale)
+        if ablation not in ("full", "no_error", "local_mst", "generic_update"):
+            raise ValueError(f"Unknown ablation: {ablation}")
+        self.ablation = ablation
+        if ablation == "local_mst":
+            self.mst = LocalMST(mt_channels, tuple(mst_channels))
+        self.feedback = (ConvGRUCell(mt_channels, mt_channels) if ablation == "generic_update"
+                         else FeedbackUpdate(mt_channels, feedback_scale))
 
     def forward(self, x, iterations=None, return_intermediates=False):
         steps = self.iterations if iterations is None else iterations
@@ -85,6 +103,9 @@ class PRMTMST(FFMTMST):
         history = []
 
         for _ in range(steps):
+            if self.ablation == "generic_update" and not return_intermediates:
+                mt_features = self.feedback(initial_mt, mt_features)
+                continue
             mst_features = self.mst(mt_features)
             global_features, prediction = self.decoder.predict_global(mst_features, output_size)
             error = visible_prediction_error(observed_flow, prediction, visibility_mask)
@@ -94,8 +115,13 @@ class PRMTMST(FFMTMST):
                                               error, reconstruction))
 
             # MST 预测及显式误差共同驱动 MT 残差更新；不跨步或跨样本保存外部状态。
-            mt_features = mt_features + self.feedback(
-                mt_features, initial_mt, prediction, error, visibility_mask)
+            if self.ablation == "generic_update":
+                mt_features = self.feedback(initial_mt, mt_features)
+            else:
+                # no_error 保留反馈通道与参数预算，仅将显式误差输入置零。
+                feedback_error = torch.zeros_like(error) if self.ablation == "no_error" else error
+                mt_features = mt_features + self.feedback(
+                    mt_features, initial_mt, prediction, feedback_error, visibility_mask)
 
         # K 次更新后必须重新使用 m(K) 计算 MST，最后一步反馈才能影响最终输出。
         mst_features = self.mst(mt_features)
