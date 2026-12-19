@@ -1,0 +1,20 @@
+[
+  {
+    "index": 0,
+    "scene_id": "42:test:0",
+    "motion_type": "shear",
+    "mask_type": "random"
+  },
+  {
+    "index": 1,
+    "scene_id": "42:test:1",
+    "motion_type": "piecewise",
+    "mask_type": "random"
+  },
+  {
+    "index": 2,
+    "scene_id": "42:test:2",
+    "motion_type": "expansion",
+    "mask_type": "irregular"
+  }
+]
